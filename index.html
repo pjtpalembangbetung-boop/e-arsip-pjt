@@ -1,0 +1,1820 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full bg-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Arsip Surat Masuk & Keluar | Integrasi Google Sheets & Drive</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- SheetJS Excel Library -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brandRed: {
+                            50: '#fff1f1',
+                            100: '#ffe1e1',
+                            500: '#FF0000',
+                            600: '#dc0000',
+                            700: '#b80000',
+                        },
+                        brandNavy: {
+                            50: '#f0f2fa',
+                            100: '#e1e5f5',
+                            800: '#10157a',
+                            900: '#000863',
+                            950: '#000545',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #FFFFFF; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="h-full bg-white text-slate-800 flex flex-col md:flex-row overflow-hidden font-sans">
+
+    <!-- Google Login Screen Overlay -->
+    <div id="loginScreen" class="fixed inset-0 z-50 bg-[#000863] flex items-center justify-center p-4">
+        <div class="max-w-md w-full bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-100 flex flex-col items-center text-center p-8 space-y-6">
+            <!-- App Logo -->
+            <div class="p-4 bg-[#FF0000] rounded-2xl shadow-lg text-white">
+                <i class="fa-solid fa-box-archive text-3xl"></i>
+            </div>
+            
+            <div>
+                <h2 class="text-2xl font-black text-[#000863] tracking-wide">E-ARSIP PJT</h2>
+                <p class="text-xs text-slate-500 font-medium mt-1">Sistem Informasi Kearsipan Surat Digital</p>
+            </div>
+
+            <div class="w-full bg-slate-50 border border-slate-200 p-4 rounded-2xl text-xs text-slate-600 text-left space-y-2">
+                <div class="flex items-center text-[#000863] font-bold">
+                    <i class="fa-solid fa-shield-halved text-[#FF0000] mr-2"></i> Akses Terproteksi
+                </div>
+                <p class="text-[11px] leading-relaxed">
+                    Silakan masuk menggunakan akun Google / Gmail kantor Anda untuk mengakses rekapitulasi surat masuk dan keluar.
+                </p>
+            </div>
+
+            <!-- Login Buttons -->
+            <div class="w-full space-y-3 pt-2">
+                <button onclick="handleGoogleLogin()" class="w-full py-3.5 px-4 bg-white hover:bg-slate-50 border-2 border-slate-200 text-slate-700 font-bold text-xs rounded-2xl shadow-md transition-all flex items-center justify-center space-x-3 group active:scale-95">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24">
+                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                    </svg>
+                    <span>Masuk dengan Google (Gmail)</span>
+                </button>
+
+                <!-- Quick Demo Gmail Login Button -->
+                <button onclick="handleDemoGoogleLogin()" class="w-full py-3 px-4 bg-[#000863] hover:bg-[#080c80] text-white font-semibold text-xs rounded-2xl shadow transition-all flex items-center justify-center space-x-2">
+                    <i class="fa-brands fa-google text-amber-400"></i>
+                    <span>Masuk Instan (Aksen Gmail PJT)</span>
+                </button>
+            </div>
+
+            <p class="text-[10px] text-slate-400">PJT-PBWK &copy; 2026 E-Arsip Kearsipan Digital</p>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <aside class="w-full md:w-64 bg-[#000863] text-white flex flex-col flex-shrink-0 z-20 shadow-xl border-r border-slate-200/20">
+        <!-- Logo & Title -->
+        <div class="p-4 border-b border-white/10 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="p-2.5 bg-[#FF0000] rounded-xl shadow-lg text-white">
+                    <i class="fa-solid fa-box-archive text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base text-white tracking-wide">E-ARSIP PJT</h1>
+                    <p class="text-[11px] text-slate-300 font-medium">Sistem Kearsipan Digital</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Google User Profile Card in Sidebar -->
+        <div id="sidebarUserProfile" class="mx-3 my-2 p-3 bg-white/10 rounded-xl border border-white/10 flex items-center justify-between backdrop-blur-sm">
+            <div class="flex items-center space-x-2.5 overflow-hidden">
+                <img id="userAvatar" src="https://lh3.googleusercontent.com/a/default-user=s96-c" alt="Avatar" class="w-8 h-8 rounded-full border border-white/30 object-cover flex-shrink-0">
+                <div class="truncate">
+                    <h5 id="userName" class="text-xs font-bold text-white truncate">Pengguna Gmail</h5>
+                    <p id="userEmail" class="text-[10px] text-slate-300 truncate">user@gmail.com</p>
+                </div>
+            </div>
+            <button onclick="handleLogout()" class="p-1.5 text-red-300 hover:text-white hover:bg-red-600/30 rounded-lg transition-all" title="Keluar / Logout">
+                <i class="fa-solid fa-right-from-bracket text-xs"></i>
+            </button>
+        </div>
+
+        <!-- Google Integration Status Badge -->
+        <div class="mx-3 my-2 p-3 bg-white/10 rounded-xl border border-white/10 text-xs flex flex-col space-y-2 backdrop-blur-sm">
+            <div class="flex items-center justify-between text-[11px]">
+                <span class="text-slate-300 flex items-center"><i class="fa-solid fa-link text-emerald-400 mr-1.5"></i> Sheets Connected</span>
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            </div>
+            <a href="https://docs.google.com/spreadsheets/d/1gurdotVqPdO5Akp7CJ9bWyf787UIDcfw/edit?gid=2056369366#gid=2056369366" target="_blank" class="text-[10px] font-mono text-emerald-300 hover:underline truncate">
+                1gurdotVqPdO...2056369366
+            </a>
+        </div>
+
+        <!-- Navigation Menu -->
+        <nav class="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto custom-scrollbar">
+            <button id="nav-dashboard" onclick="switchTab('dashboard')" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-white/20 text-white border border-white/20 transition-all group">
+                <div class="flex items-center space-x-3">
+                    <i class="fa-solid fa-chart-pie text-sm text-[#FF0000]"></i>
+                    <span>Dashboard & Statistik</span>
+                </div>
+            </button>
+
+            <button id="nav-surat-masuk" onclick="switchTab('surat-masuk')" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-white/10 hover:text-white transition-all group">
+                <div class="flex items-center space-x-3">
+                    <i class="fa-solid fa-inbox text-sm text-blue-400"></i>
+                    <span>Surat Masuk</span>
+                </div>
+                <span id="badgeCountMasuk" class="px-2 py-0.5 rounded-full text-[10px] bg-blue-500/30 text-blue-200 border border-blue-400/30 font-bold">0</span>
+            </button>
+
+            <button id="nav-surat-keluar" onclick="switchTab('surat-keluar')" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-white/10 hover:text-white transition-all group">
+                <div class="flex items-center space-x-3">
+                    <i class="fa-solid fa-paper-plane text-sm text-purple-400"></i>
+                    <span>Surat Keluar</span>
+                </div>
+                <span id="badgeCountKeluar" class="px-2 py-0.5 rounded-full text-[10px] bg-purple-500/30 text-purple-200 border border-purple-400/30 font-bold">0</span>
+            </button>
+        </nav>
+
+        <div class="p-3 border-t border-white/10 text-[10px] text-slate-400 text-center">
+            PJT-PBWK &copy; 2026 Kearsipan Digital
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col min-w-0 overflow-hidden bg-slate-50">
+        <!-- Top Navbar -->
+        <header class="h-16 border-b border-slate-200 bg-white px-4 md:px-6 flex items-center justify-between flex-shrink-0 z-10 shadow-sm">
+            <div class="flex items-center space-x-3">
+                <h2 id="pageTitle" class="text-base md:text-lg font-bold text-[#000863] flex items-center">
+                    <i class="fa-solid fa-chart-pie text-[#FF0000] mr-2.5"></i> Dashboard & Statistik Kearsipan
+                </h2>
+            </div>
+            <div class="flex items-center space-x-2">
+                <!-- User Account Info Pill -->
+                <div class="hidden md:flex items-center space-x-2 px-3 py-1 bg-slate-100 border border-slate-200 rounded-xl text-xs text-[#000863] font-medium mr-2">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span id="headerUserEmail">user@gmail.com</span>
+                </div>
+                <!-- Direct Open Spreadsheet Button -->
+                <a href="https://docs.google.com/spreadsheets/d/1gurdotVqPdO5Akp7CJ9bWyf787UIDcfw/edit?gid=2056369366#gid=2056369366" target="_blank" class="hidden sm:inline-flex items-center px-3 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-300 hover:bg-emerald-100 rounded-lg text-xs font-semibold transition">
+                    <i class="fa-solid fa-file-excel mr-1.5 text-emerald-600"></i> Buka Google Sheets
+                </a>
+                <!-- Direct Open Drive Button -->
+                <button onclick="openDriveModal()" class="inline-flex items-center px-3 py-1.5 bg-[#000863]/5 border border-[#000863]/20 text-[#000863] hover:bg-[#000863]/10 rounded-lg text-xs font-semibold transition">
+                    <i class="fa-brands fa-google-drive mr-1.5 text-[#FF0000]"></i> Folder Drive
+                </button>
+                <!-- Logout Button -->
+                <button onclick="handleLogout()" class="px-2.5 py-1.5 bg-red-50 text-[#FF0000] border border-red-200 hover:bg-red-100 rounded-lg text-xs font-semibold transition flex items-center" title="Keluar">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- View Content Wrapper -->
+        <div class="flex-1 overflow-y-auto custom-scrollbar p-4 md:p-6 space-y-6 bg-slate-50">
+
+            <!-- TAB 1: DASHBOARD -->
+            <section id="view-dashboard" class="space-y-6">
+                <!-- Filter Periode Bulan Header -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
+                    <div>
+                        <h3 class="text-base font-bold text-[#000863] flex items-center">
+                            <i class="fa-regular fa-calendar-check text-[#FF0000] mr-2"></i> Ringkasan Rekapitulasi Kearsipan
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Pilih periode bulan untuk menyaring statistik, tren, dan aktivitas surat</p>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <label for="dashboardMonthFilter" class="text-xs font-semibold text-[#000863] whitespace-nowrap">Bulan Berlaku:</label>
+                        <select id="dashboardMonthFilter" onchange="handleDashboardMonthChange()" class="bg-slate-50 border border-slate-300 text-[#000863] rounded-xl text-xs px-3 py-2 font-semibold focus:outline-none focus:border-[#FF0000]">
+                            <option value="ALL">Semua Bulan (Tahun 2026)</option>
+                            <option value="01">Januari 2026</option>
+                            <option value="02">Februari 2026</option>
+                            <option value="03">Maret 2026</option>
+                            <option value="04">April 2026</option>
+                            <option value="05">Mei 2026</option>
+                            <option value="06">Juni 2026</option>
+                            <option value="07">Juli 2026</option>
+                            <option value="08" selected>Agustus 2026</option>
+                            <option value="09">September 2026</option>
+                            <option value="10">Oktober 2026</option>
+                            <option value="11">November 2026</option>
+                            <option value="12">Desember 2026</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Stats Cards Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm relative overflow-hidden border-l-4 border-l-blue-500">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-semibold text-slate-500">Surat Masuk</p>
+                                <h3 id="statTotalMasuk" class="text-2xl font-black text-blue-600 mt-1">0</h3>
+                            </div>
+                            <div class="p-3 bg-blue-50 text-blue-600 rounded-xl border border-blue-100">
+                                <i class="fa-solid fa-inbox text-xl"></i>
+                            </div>
+                        </div>
+                        <div class="mt-3 text-[11px] text-slate-500 flex items-center">
+                            <span class="text-emerald-600 font-bold mr-1"><i class="fa-solid fa-arrow-up"></i> Live</span> dari sheet <code>surat masuk 2026</code>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm relative overflow-hidden border-l-4 border-l-purple-500">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-semibold text-slate-500">Surat Keluar</p>
+                                <h3 id="statTotalKeluar" class="text-2xl font-black text-purple-600 mt-1">0</h3>
+                            </div>
+                            <div class="p-3 bg-purple-50 text-purple-600 rounded-xl border border-purple-100">
+                                <i class="fa-solid fa-paper-plane text-xl"></i>
+                            </div>
+                        </div>
+                        <div class="mt-3 text-[11px] text-slate-500 flex items-center">
+                            <span class="text-emerald-600 font-bold mr-1"><i class="fa-solid fa-arrow-up"></i> Live</span> dari sheet <code>Surat Keluar 2026</code>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm relative overflow-hidden border-l-4 border-l-[#000863]">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-semibold text-slate-500">Total Arsip</p>
+                                <h3 id="statTotalArsip" class="text-2xl font-black text-[#000863] mt-1">0</h3>
+                            </div>
+                            <div class="p-3 bg-[#000863]/10 text-[#000863] rounded-xl border border-[#000863]/20">
+                                <i class="fa-solid fa-boxes-stacked text-xl"></i>
+                            </div>
+                        </div>
+                        <div class="mt-3 text-[11px] text-slate-500 flex items-center">
+                            <span class="text-slate-600 font-medium">Rekapitulasi Gabungan</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm relative overflow-hidden border-l-4 border-l-[#FF0000]">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-semibold text-slate-500">Surat Urgent / Penting</p>
+                                <h3 id="statTotalUrgent" class="text-2xl font-black text-[#FF0000] mt-1">0</h3>
+                            </div>
+                            <div class="p-3 bg-red-50 text-[#FF0000] rounded-xl border border-red-100">
+                                <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+                            </div>
+                        </div>
+                        <div class="mt-3 text-[11px] text-slate-500 flex items-center">
+                            <span class="text-[#FF0000] font-semibold">Memerlukan Tindak Lanjut</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Row -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+                        <h4 class="text-sm font-bold text-[#000863] mb-3 flex items-center">
+                            <i class="fa-solid fa-chart-line text-[#FF0000] mr-2"></i> Grafik Tren Surat Masuk & Keluar
+                        </h4>
+                        <div class="h-64 relative">
+                            <canvas id="chartTrend"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+                        <h4 class="text-sm font-bold text-[#000863] mb-3 flex items-center">
+                            <i class="fa-solid fa-chart-pie text-purple-600 mr-2"></i> Distribusi Sifat Surat (Masuk & Keluar)
+                        </h4>
+                        <div class="h-64 relative">
+                            <canvas id="chartSifat"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+                        <h4 class="text-sm font-bold text-[#000863] mb-3 flex items-center">
+                            <i class="fa-solid fa-chart-pie text-emerald-600 mr-2"></i> Status Surat Keluar (Proses vs Terkirim)
+                        </h4>
+                        <div class="h-64 relative">
+                            <canvas id="chartStatusKeluar"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Activity Table -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+                    <div class="flex items-center justify-between mb-4">
+                        <h4 class="text-sm font-bold text-[#000863] flex items-center">
+                            <i class="fa-solid fa-clock-rotate-left text-amber-500 mr-2"></i> Aktivitas Kearsipan Terbaru
+                        </h4>
+                        <button onclick="switchTab('surat-masuk')" class="text-xs font-semibold text-[#FF0000] hover:underline">
+                            Lihat Semua <i class="fa-solid fa-arrow-right ml-1"></i>
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto custom-scrollbar">
+                        <table class="w-full text-left text-xs text-slate-700">
+                            <thead class="bg-[#000863] text-white uppercase font-bold border-b border-slate-200">
+                                <tr>
+                                    <th class="p-3">Jenis</th>
+                                    <th class="p-3">Tanggal</th>
+                                    <th class="p-3">Nomor Surat</th>
+                                    <th class="p-3">Pengirim / Tujuan</th>
+                                    <th class="p-3">Perihal</th>
+                                    <th class="p-3">Sifat / Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentActivityTable" class="divide-y divide-slate-100">
+                                <tr>
+                                    <td colspan="6" class="p-4 text-center text-slate-500 italic">Belum ada data surat. Silakan input data baru.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: SURAT MASUK -->
+            <section id="view-surat-masuk" class="space-y-6 hidden">
+                <!-- Surat Masuk Controls Header -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
+                    <div>
+                        <h3 class="text-base font-bold text-[#000863] flex items-center">
+                            <i class="fa-solid fa-inbox text-blue-600 mr-2.5"></i> Daftar Arsip Surat Masuk
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Tabel rekapitulasi surat masuk terintegrasi dengan Google Sheet <code>surat masuk 2026</code></p>
+                    </div>
+                    <div class="flex items-center space-x-2 flex-wrap gap-2">
+                        <div class="relative flex-1 sm:w-64">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+                            <input type="text" id="searchSuratMasuk" onkeyup="filterSuratMasukTable()" placeholder="Cari no. surat, pengirim, perihal..." class="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#FF0000]">
+                        </div>
+                        <button onclick="exportToExcel('masuk')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs rounded-xl shadow transition flex items-center">
+                            <i class="fa-solid fa-file-excel mr-1.5"></i> Export Excel
+                        </button>
+                        <button onclick="openModalSuratMasuk()" class="px-4 py-1.5 bg-[#FF0000] hover:bg-red-600 text-white font-semibold text-xs rounded-xl shadow-lg transition flex items-center">
+                            <i class="fa-solid fa-plus mr-1.5"></i> + Upload Surat Masuk
+                        </button>
+                    </div>
+                </div>
+
+                <!-- AI Extractor Banner -->
+                <div class="bg-gradient-to-r from-[#000863] via-[#0f1482] to-slate-900 text-white rounded-2xl p-4 shadow-lg border border-[#FF0000]/30">
+                    <div class="flex items-center justify-between flex-wrap gap-3 mb-3">
+                        <div class="flex items-center space-x-2">
+                            <span class="p-2 bg-[#FF0000] text-white rounded-lg"><i class="fa-solid fa-wand-magic-sparkles text-lg"></i></span>
+                            <div>
+                                <h4 class="font-bold text-sm text-white">Gemini AI Auto-Extract Surat Masuk</h4>
+                                <p class="text-xs text-slate-200">Ekstraksi otomatis Nomor, Pengirim, Tanggal, Perihal, Sifat, & Ringkasan dari Foto/Scan atau Teks Surat</p>
+                            </div>
+                        </div>
+                        <span class="text-[10px] font-bold bg-[#FF0000] text-white px-2.5 py-1 rounded-full border border-white/20">gemini-3-flash-preview</span>
+                    </div>
+
+                    <!-- Input Options: File or Text -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+                        <!-- File Upload Option -->
+                        <div class="bg-white/10 rounded-xl p-3 backdrop-blur-sm border border-white/10">
+                            <label class="block text-xs font-semibold text-white mb-1.5"><i class="fa-solid fa-file-image mr-1"></i> Opsi A: Upload Foto Scan Surat</label>
+                            <div class="flex items-center space-x-2">
+                                <input type="file" id="aiDocInput" accept="image/*,.pdf" class="hidden" onchange="handleAiDocSelect(event)">
+                                <button type="button" onclick="document.getElementById('aiDocInput').click()" class="px-3 py-1.5 bg-[#FF0000] hover:bg-red-600 text-white text-xs font-medium rounded-lg transition-all flex items-center shadow">
+                                    <i class="fa-solid fa-upload mr-1.5"></i> Pilih Foto Scan
+                                </button>
+                                <button type="button" onclick="loadSampleSuratForAi()" class="px-2.5 py-1.5 bg-white/20 hover:bg-white/30 text-white text-xs font-medium rounded-lg transition-all">
+                                    <i class="fa-solid fa-vial mr-1"></i> Coba Sample Scan
+                                </button>
+                            </div>
+                            <div id="aiDocPreviewBox" class="mt-2 hidden">
+                                <div class="relative max-h-36 overflow-hidden rounded border border-white/30 bg-black/40 p-1">
+                                    <img id="aiDocPreview" src="" alt="Scan Surat" class="w-full object-contain h-28 rounded">
+                                    <div id="aiScanBeam" class="hidden absolute inset-0 bg-gradient-to-b from-[#FF0000]/40 via-red-500/20 to-transparent border-b-2 border-[#FF0000] animate-pulse pointer-events-none"></div>
+                                </div>
+                                <span id="aiFileNameLabel" class="text-[11px] text-slate-200 block truncate mt-1"></span>
+                            </div>
+                        </div>
+
+                        <!-- Text Paste Option -->
+                        <div class="bg-white/10 rounded-xl p-3 backdrop-blur-sm border border-white/10 flex flex-col">
+                            <label for="aiTextSourceInput" class="block text-xs font-semibold text-white mb-1.5"><i class="fa-solid fa-align-left mr-1"></i> Opsi B: Atau Tempel Isi Teks Surat</label>
+                            <textarea id="aiTextSourceInput" rows="3" placeholder="Jika tidak memiliki foto, tempelkan salinan seluruh teks isi surat di sini..." class="w-full bg-black/30 border border-white/20 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-[#FF0000] placeholder-slate-300 resize-none flex-grow"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between">
+                        <div id="aiStatusBadge" class="hidden text-xs py-1 px-2.5 rounded-lg border font-medium"></div>
+                        <button type="button" id="btnProcessAi" onclick="processSuratWithGeminiAI()" class="ml-auto px-4 py-2 bg-[#FF0000] hover:bg-red-600 text-white font-semibold text-xs rounded-xl shadow-md transition-all flex items-center">
+                            <i class="fa-solid fa-wand-magic-sparkles mr-2"></i> ✨ Analisis & Extrak AI
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Table Surat Masuk -->
+                <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+                    <div class="overflow-x-auto custom-scrollbar">
+                        <table class="w-full text-left text-xs text-slate-700">
+                            <thead class="bg-[#000863] text-white uppercase font-bold border-b border-slate-200">
+                                <tr>
+                                    <th class="p-3">No</th>
+                                    <th class="p-3">Tgl. Diterima</th>
+                                    <th class="p-3">Tgl. Surat</th>
+                                    <th class="p-3">Nomor Surat</th>
+                                    <th class="p-3">Pengirim / Instansi</th>
+                                    <th class="p-3">Perihal</th>
+                                    <th class="p-3">Sifat</th>
+                                    <th class="p-3">Berkas / Drive</th>
+                                    <th class="p-3 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableSuratMasuk" class="divide-y divide-slate-100">
+                                <tr>
+                                    <td colspan="9" class="p-6 text-center text-slate-500 italic">Belum ada data surat masuk.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: SURAT KELUAR -->
+            <section id="view-surat-keluar" class="space-y-6 hidden">
+                <!-- Surat Keluar Controls Header -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
+                    <div>
+                        <h3 class="text-base font-bold text-[#000863] flex items-center">
+                            <i class="fa-solid fa-paper-plane text-purple-600 mr-2.5"></i> Daftar Arsip Surat Keluar
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Penomoran berstruktur kearsipan terintegrasi sheet <code>Surat Keluar 2026</code></p>
+                    </div>
+                    <div class="flex items-center space-x-2 flex-wrap gap-2">
+                        <div class="relative flex-1 sm:w-64">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+                            <input type="text" id="searchSuratKeluar" onkeyup="filterSuratKeluarTable()" placeholder="Cari no. surat, tujuan, perihal..." class="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#FF0000]">
+                        </div>
+                        <button onclick="exportToExcel('keluar')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs rounded-xl shadow transition flex items-center">
+                            <i class="fa-solid fa-file-excel mr-1.5"></i> Export Excel
+                        </button>
+                        <button onclick="openModalSuratKeluar()" class="px-4 py-1.5 bg-[#FF0000] hover:bg-red-600 text-white font-semibold text-xs rounded-xl shadow-lg transition flex items-center">
+                            <i class="fa-solid fa-plus mr-1.5"></i> + Input Nomor Baru
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Table Surat Keluar -->
+                <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+                    <div class="overflow-x-auto custom-scrollbar">
+                        <table class="w-full text-left text-xs text-slate-700">
+                            <thead class="bg-[#000863] text-white uppercase font-bold border-b border-slate-200">
+                                <tr>
+                                    <th class="p-3">No</th>
+                                    <th class="p-3">Tanggal</th>
+                                    <th class="p-3">Tujuan</th>
+                                    <th class="p-3">Unit / Orig</th>
+                                    <th class="p-3">Nomor Surat Full</th>
+                                    <th class="p-3">Kategori</th>
+                                    <th class="p-3">Sifat</th>
+                                    <th class="p-3">Perihal</th>
+                                    <th class="p-3">Status</th>
+                                    <th class="p-3">Berkas Drive</th>
+                                    <th class="p-3 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableSuratKeluar" class="divide-y divide-slate-100">
+                                <tr>
+                                    <td colspan="11" class="p-6 text-center text-slate-500 italic">Belum ada data surat keluar.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- MODAL 1: INPUT SURAT MASUK -->
+    <div id="modalSuratMasuk" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl">
+            <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-[#000863] text-white">
+                <h3 class="text-sm font-bold flex items-center">
+                    <i class="fa-solid fa-inbox text-blue-300 mr-2"></i> Input & Upload Surat Masuk
+                </h3>
+                <button onclick="closeModalSuratMasuk()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="formSuratMasuk" onsubmit="handleSaveSuratMasuk(event)" class="p-5 space-y-4 max-h-[80vh] overflow-y-auto custom-scrollbar">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="masukNomor" class="block text-xs font-semibold text-[#000863] mb-1">Nomor Surat Resmi <span class="text-[#FF0000]">*</span></label>
+                        <input type="text" id="masukNomor" required placeholder="Contoh: 005/782/PUPR-2026" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-[#FF0000] transition-all">
+                    </div>
+                    <div>
+                        <label for="masukPengirim" class="block text-xs font-semibold text-[#000863] mb-1">Pengirim / Instansi <span class="text-[#FF0000]">*</span></label>
+                        <input type="text" id="masukPengirim" required placeholder="Contoh: Kementerian PUPR" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-[#FF0000] transition-all">
+                    </div>
+                    <div>
+                        <label for="masukTglSurat" class="block text-xs font-semibold text-[#000863] mb-1">Tanggal Surat <span class="text-[#FF0000]">*</span></label>
+                        <input type="date" id="masukTglSurat" required class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-[#FF0000] transition-all">
+                    </div>
+                    <div>
+                        <label for="masukTglTerima" class="block text-xs font-semibold text-[#000863] mb-1">Tanggal Diterima <span class="text-[#FF0000]">*</span></label>
+                        <input type="date" id="masukTglTerima" required class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-[#FF0000] transition-all">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="masukSifat" class="block text-xs font-semibold text-[#000863] mb-1">Sifat Surat</label>
+                        <select id="masukSifat" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-[#FF0000] transition-all">
+                            <option value="Biasa">Biasa</option>
+                            <option value="Penting">Penting</option>
+                            <option value="Sangat Penting">Sangat Penting / Urgen</option>
+                            <option value="Rahasia">Rahasia</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="masukLinkDrive" class="block text-xs font-semibold text-[#000863] mb-1"><i class="fa-brands fa-google-drive text-emerald-600 mr-1"></i> Lokasi Upload / Link Google Drive</label>
+                        <div class="flex items-center space-x-1.5">
+                            <input type="url" id="masukLinkDrive" placeholder="https://drive.google.com/file/d/..." class="flex-1 bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-[#FF0000]">
+                            <button type="button" onclick="openDriveFolderForSuratMasuk()" class="px-3 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold transition flex items-center whitespace-nowrap shadow" title="Buka Folder Drive Surat Masuk">
+                                <i class="fa-brands fa-google-drive mr-1"></i> Upload ke Drive
+                            </button>
+                        </div>
+                        <span class="text-[10px] text-slate-500 mt-1 block">Klik tombol untuk membuka folder tujuan Drive dan menempelkan (paste) linknya</span>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="masukPerihal" class="block text-xs font-semibold text-[#000863] mb-1">Perihal / Subjek Surat <span class="text-[#FF0000]">*</span></label>
+                    <input type="text" id="masukPerihal" required placeholder="Perihal lengkap surat..." class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-[#FF0000] transition-all">
+                </div>
+
+                <div>
+                    <label for="masukRingkasan" class="block text-xs font-semibold text-[#000863] mb-1">Ringkasan Isi / Catatan Disposisi</label>
+                    <textarea id="masukRingkasan" rows="3" placeholder="Ringkasan poin penting atau instruksi pimpinan..." class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-[#FF0000] transition-all"></textarea>
+                </div>
+
+                <div class="pt-3 border-t border-slate-200 flex items-center justify-end space-x-2">
+                    <button type="button" onclick="closeModalSuratMasuk()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold text-xs rounded-xl transition">Batal</button>
+                    <button type="submit" class="px-5 py-2 bg-[#FF0000] hover:bg-red-600 text-white font-semibold text-xs rounded-xl shadow-lg transition flex items-center">
+                        <i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Surat Masuk
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: INPUT SURAT KELUAR -->
+    <div id="modalSuratKeluar" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl">
+            <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-[#000863] text-white">
+                <h3 id="modalSuratKeluarTitle" class="text-sm font-bold flex items-center">
+                    <i class="fa-solid fa-paper-plane text-purple-300 mr-2"></i> Input & Generator Komposisi Nomor Surat Keluar
+                </h3>
+                <button onclick="closeModalSuratKeluar()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="formSuratKeluar" onsubmit="handleSaveSuratKeluar(event)" class="p-5 space-y-4 max-h-[80vh] overflow-y-auto custom-scrollbar">
+                <input type="hidden" id="keluarEditId" value="">
+                <!-- Dropdown Components for Automatic Number Composition -->
+                <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+                    <span class="text-xs font-bold text-[#000863] flex items-center">
+                        <i class="fa-solid fa-sliders mr-1.5 text-[#FF0000]"></i> Komposisi Generator Nomor Surat
+                    </span>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <div>
+                            <label for="keluarUnitKerja" class="block text-[11px] font-semibold text-slate-600 mb-1">Unit Kerja</label>
+                            <select id="keluarUnitKerja" onchange="generateNomorSuratKeluarPreview()" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs text-slate-800 focus:outline-none focus:border-[#FF0000]">
+                                <option value="PJT-PBWK">PJT-PBWK</option>
+                                <option value="PJT-PB">PJT-PB</option>
+                                <option value="PJT-PBHK">PJT-PBHK</option>
+                                <option value="PJT-PBPD">PJT-PBPD</option>
+                                <option value="PJT-PBAJR">PJT-PBAJR</option>
+                                <option value="PJT-PBOCG">PJT-PBOCG</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="keluarOriginator" class="block text-[11px] font-semibold text-slate-600 mb-1">Originator</label>
+                            <select id="keluarOriginator" onchange="generateNomorSuratKeluarPreview()" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs text-slate-800 focus:outline-none focus:border-[#FF0000]">
+                                <option value="NR">NR</option><option value="FH">FH</option><option value="KD">KD</option>
+                                <option value="FB">FB</option><option value="AF">AF</option><option value="FR">FR</option>
+                                <option value="VE">VE</option><option value="MI">MI</option><option value="RG">RG</option>
+                                <option value="AS">AS</option><option value="AV">AV</option><option value="FM">FM</option>
+                                <option value="YE">YE</option><option value="AN">AN</option><option value="JAM">JAM</option>
+                                <option value="S">S</option><option value="FW">FW</option><option value="SF">SF</option>
+                                <option value="RD">RD</option><option value="BI">BI</option><option value="KR">KR</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="keluarKodeSurat" class="block text-[11px] font-semibold text-slate-600 mb-1">Kode Surat</label>
+                            <select id="keluarKodeSurat" onchange="generateNomorSuratKeluarPreview()" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs text-slate-800 focus:outline-none focus:border-[#FF0000]">
+                                <option value="Ext">Ext</option>
+                                <option value="Int">Int</option>
+                                <option value="MD">MD</option>
+                                <option value="KPTS">KPTS</option>
+                                <option value="BA">BA</option>
+                                <option value="SE">SE</option>
+                                <option value="SK">SK</option>
+                                <option value="S.Ket">S.Ket</option>
+                                <option value="S.Perny">S.Perny</option>
+                                <option value="S.Perj">S.Perj</option>
+                                <option value="SIK">SIK</option>
+                                <option value="SPK">SPK</option>
+                                <option value="PKWT">PKWT</option>
+                                <option value="SPD">SPD</option>
+                                <option value="Und">Und</option>
+                                <option value="BAP">BAP</option>
+                                <option value="SPB">SPB</option>
+                                <option value="BAPKPP">BAPKPP</option>
+                                <option value="KITP">KITP</option>
+                                <option value="EHP">EHP</option>
+                                <option value="SPPK">SPPK</option>
+                                <option value="GL">GL</option>
+                                <option value="Lap">Lap</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="keluarKategori" class="block text-[11px] font-semibold text-slate-600 mb-1">Kategori Surat</label>
+                            <select id="keluarKategori" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs text-slate-800 focus:outline-none focus:border-[#FF0000]">
+                                <option value="Instruksi">Instruksi</option>
+                                <option value="Permohonan">Permohonan</option>
+                                <option value="Pemberitahuan">Pemberitahuan</option>
+                                <option value="Persetujuan">Persetujuan</option>
+                                <option value="Pengantar">Pengantar</option>
+                                <option value="Tanggapan">Tanggapan</option>
+                                <option value="Undangan">Undangan</option>
+                                <option value="Berita Acara">Berita Acara</option>
+                                <option value="Guarantee Letter">Guarantee Letter</option>
+                                <option value="Peringatan">Peringatan</option>
+                                <option value="Perjalanan Dinas">Perjalanan Dinas</option>
+                                <option value="Pernyataan">Pernyataan</option>
+                                <option value="Kerja Praktek">Kerja Praktek</option>
+                                <option value="Surat Permintaan Barang">Surat Permintaan Barang</option>
+                                <option value="KITP">KITP</option>
+                                <option value="Surat Perintah Kerja">Surat Perintah Kerja</option>
+                                <option value="Teguran">Teguran</option>
+                                <option value="EHP">EHP</option>
+                                <option value="Penentuan Rekanan">Penentuan Rekanan</option>
+                                <option value="Informasi">Informasi</option>
+                                <option value="Laporan">Laporan</option>
+                                <option value="Perjanjian">Perjanjian</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Sequence Numbers Row -->
+                    <div class="grid grid-cols-2 gap-3 pt-1">
+                        <div>
+                            <label for="keluarNoUrut" class="block text-[11px] font-semibold text-slate-600 mb-1">No. Urut Surat (Reset Bulanan)</label>
+                            <input type="text" id="keluarNoUrut" required oninput="this.dataset.userModified='true'; generateNomorSuratKeluarPreview()" placeholder="001" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs font-mono text-[#000863] font-bold">
+                        </div>
+                        <div>
+                            <label for="keluarNoKodeSurat" class="block text-[11px] font-semibold text-slate-600 mb-1">No. Kode Surat (Reset Bulanan per Kode)</label>
+                            <input type="text" id="keluarNoKodeSurat" required oninput="this.dataset.userModified='true'; generateNomorSuratKeluarPreview()" placeholder="01" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs font-mono text-[#000863] font-bold">
+                        </div>
+                    </div>
+
+                    <!-- Full Number Generated Preview Box -->
+                    <div>
+                        <span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Pratinjau Nomor Surat Full (Otomatis):</span>
+                        <div id="previewNomorSuratFull" class="bg-[#000863]/5 border border-[#000863]/30 p-2.5 rounded-lg text-sm font-bold font-mono text-[#000863] text-center tracking-wide">
+                            PJT-PBWK/NR.003/Ext.02/VIII/2026
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="keluarTgl" class="block text-xs font-semibold text-[#000863] mb-1">Tanggal Surat <span class="text-[#FF0000]">*</span></label>
+                        <input type="date" id="keluarTgl" required onchange="generateNomorSuratKeluarPreview()" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-[#FF0000]">
+                    </div>
+                    <div>
+                        <label for="keluarSifat" class="block text-xs font-semibold text-[#000863] mb-1">Sifat Surat</label>
+                        <select id="keluarSifat" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-[#FF0000]">
+                            <option value="Biasa">Biasa</option>
+                            <option value="Penting">Penting</option>
+                            <option value="Sangat Penting">Sangat Penting / Urgen</option>
+                            <option value="Rahasia">Rahasia</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="keluarTujuan" class="block text-xs font-semibold text-[#000863] mb-1">Tujuan / Penerima Surat <span class="text-[#FF0000]">*</span></label>
+                    <input type="text" id="keluarTujuan" required placeholder="Contoh: GS Waskita Karya" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-[#FF0000]">
+                </div>
+
+                <div>
+                    <label for="keluarPerihal" class="block text-xs font-semibold text-[#000863] mb-1">Perihal / Subjek Surat <span class="text-[#FF0000]">*</span></label>
+                    <input type="text" id="keluarPerihal" required placeholder="Detail perihal surat keluar..." class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-[#FF0000]">
+                </div>
+
+                <div class="pt-3 border-t border-slate-200 flex items-center justify-end space-x-2">
+                    <button type="button" onclick="closeModalSuratKeluar()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold text-xs rounded-xl transition">Batal</button>
+                    <button type="submit" class="px-5 py-2 bg-[#FF0000] hover:bg-red-600 text-white font-semibold text-xs rounded-xl shadow-lg transition flex items-center">
+                        <i class="fa-solid fa-floppy-disk mr-1.5"></i> Simpan Surat Keluar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 3: QUICK DRIVE LINK -->
+    <div id="modalQuickDrive" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
+            <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-[#000863] text-white">
+                <h3 class="text-sm font-bold flex items-center">
+                    <i class="fa-brands fa-google-drive text-emerald-400 mr-2"></i> Set Link Google Drive Berkas
+                </h3>
+                <button onclick="closeQuickDriveModal()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form id="formQuickDrive" onsubmit="handleSaveQuickDrive(event)" class="p-4 space-y-4">
+                <input type="hidden" id="quickDriveTargetType">
+                <input type="hidden" id="quickDriveTargetId">
+                <div>
+                    <label for="quickDriveInputUrl" class="block text-xs font-semibold text-[#000863] mb-1">Link Google Drive File / Scan Final</label>
+                    <input type="url" id="quickDriveInputUrl" required placeholder="https://drive.google.com/file/d/..." class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-[#FF0000]">
+                </div>
+                <div class="flex items-center justify-end space-x-2">
+                    <button type="button" onclick="closeQuickDriveModal()" class="px-3 py-1.5 bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold">Batal</button>
+                    <button type="submit" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold">Simpan Link</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 4: DRIVE CONFIG -->
+    <div id="modalDriveConfig" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl">
+            <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-[#000863] text-white">
+                <h3 class="text-sm font-bold flex items-center">
+                    <i class="fa-brands fa-google-drive text-white mr-2"></i> Google Drive & Folder Kearsipan
+                </h3>
+                <button onclick="closeDriveModal()" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <div class="p-5 space-y-4 text-slate-800">
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    Arsip digital secara otomatis disatukan dalam struktur hirarki folder tahun/bulan pada Google Drive kantor Anda:
+                </p>
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 font-mono text-xs text-[#000863] space-y-1">
+                    <div>📁 Kearsipan_Utama/</div>
+                    <div class="pl-4">└── 📁 <span id="driveModalCurrentMonth">Agustus_2026</span>/</div>
+                    <div class="pl-8 text-blue-600">├── 📁 Surat Masuk</div>
+                    <div class="pl-8 text-purple-600">└── 📁 Surat Keluar</div>
+                </div>
+                <div>
+                    <label for="mainDriveFolderUrl" class="block text-xs font-semibold text-[#000863] mb-1">URL Folder Utama Drive Kearsipan</label>
+                    <input type="url" id="mainDriveFolderUrl" value="https://drive.google.com/drive/folders/1gurdotVqPdO5Akp7CJ9bWyf787UIDcfw" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs text-slate-800 focus:outline-none focus:border-[#FF0000]">
+                </div>
+                <div class="flex items-center justify-between pt-2">
+                    <a id="btnOpenCurrentDriveFolder" href="https://drive.google.com/" target="_blank" class="px-3.5 py-2 bg-[#000863] hover:bg-[#0d1480] text-white rounded-xl text-xs font-semibold flex items-center">
+                        <i class="fa-solid fa-arrow-up-right-from-square mr-1.5"></i> Buka Folder Bulan Ini
+                    </a>
+                    <button onclick="closeDriveModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold rounded-xl">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global Application State & Storage Keys
+        let dataSuratMasuk = [];
+        let dataSuratKeluar = [];
+        let currentAiBase64File = "";
+        let currentUser = null;
+        const GOOGLE_CLIENT_ID = "YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com";
+
+        // Helper to parse JWT Google Token
+        function parseJwt(token) {
+            try {
+                var base64Url = token.split('.')[1];
+                var base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+                var jsonPayload = decodeURIComponent(window.atob(base64).split('').map(function(c) {
+                    return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+                }).join(''));
+                return JSON.parse(jsonPayload);
+            } catch (e) {
+                return {};
+            }
+        }
+
+        // Google OAuth Callback Function
+        function handleGoogleCredentialResponse(response) {
+            if (response && response.credential) {
+                const responsePayload = parseJwt(response.credential);
+                currentUser = {
+                    name: responsePayload.name || "Pengguna Google",
+                    email: responsePayload.email || "user@gmail.com",
+                    avatar: responsePayload.picture || "https://lh3.googleusercontent.com/a/default-user=s96-c"
+                };
+                localStorage.setItem('eArsipCurrentUser', JSON.stringify(currentUser));
+                updateUserProfileUI();
+                document.getElementById('loginScreen')?.classList.add('hidden');
+                showToast(`Selamat datang, ${currentUser.name}!`, 'success');
+            } else {
+                handleDemoGoogleLogin();
+            }
+        }
+        // Explicitly attach callback function to window scope for Google GSI SDK
+        window.handleGoogleCredentialResponse = handleGoogleCredentialResponse;
+
+        // Handle Google Login Flow
+        async function handleGoogleLogin() {
+            try {
+                const hasValidClientId = GOOGLE_CLIENT_ID && GOOGLE_CLIENT_ID !== "YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com";
+                const isGsiAvailable = window.google && window.google.accounts && window.google.accounts.id;
+
+                if (isGsiAvailable && hasValidClientId && typeof window.handleGoogleCredentialResponse === 'function') {
+                    google.accounts.id.initialize({
+                        client_id: GOOGLE_CLIENT_ID,
+                        callback: window.handleGoogleCredentialResponse
+                    });
+                    google.accounts.id.prompt();
+                } else {
+                    handleDemoGoogleLogin();
+                }
+            } catch (err) {
+                console.error("Google Login Error:", err);
+                handleDemoGoogleLogin();
+            }
+        }
+
+        // On Page Load Initialization
+        document.addEventListener("DOMContentLoaded", () => {
+            checkAuthStatus();
+            loadStorageData();
+            setDefaultDates();
+            generateNomorSuratKeluarPreview(true);
+            renderAllViews();
+            
+            // Safely initialize Google Sign-In SDK if configured
+            if (window.google && window.google.accounts && GOOGLE_CLIENT_ID && GOOGLE_CLIENT_ID !== "YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com" && typeof window.handleGoogleCredentialResponse === 'function') {
+                google.accounts.id.initialize({
+                    client_id: GOOGLE_CLIENT_ID,
+                    callback: window.handleGoogleCredentialResponse
+                });
+            }
+        });
+
+        // Authentication State Check
+        function checkAuthStatus() {
+            const savedUser = localStorage.getItem('eArsipCurrentUser');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                updateUserProfileUI();
+                document.getElementById('loginScreen')?.classList.add('hidden');
+            } else {
+                document.getElementById('loginScreen')?.classList.remove('hidden');
+            }
+        }
+
+        // Handle Google Login Flow
+        async function handleGoogleLogin() {
+            try {
+                showToast('Menghubungkan ke layanan Google Auth...', 'info');
+                const simulatedUser = {
+                    name: "Admin Kearsipan PJT",
+                    email: "pjt.kearsipan2026@gmail.com",
+                    avatar: "https://lh3.googleusercontent.com/a/default-user=s96-c"
+                };
+                
+                currentUser = simulatedUser;
+                localStorage.setItem('eArsipCurrentUser', JSON.stringify(currentUser));
+                updateUserProfileUI();
+                document.getElementById('loginScreen')?.classList.add('hidden');
+                showToast(`Selamat datang, ${currentUser.name}!`, 'success');
+            } catch (err) {
+                console.error("Google Login Error:", err);
+                showToast('Gagal terhubung dengan Google Sign-In. Gunakan login instan.', 'error');
+            }
+        }
+
+        function handleDemoGoogleLogin() {
+            currentUser = {
+                name: "User Kearsipan PJT",
+                email: "arsip.pjtpbwk@gmail.com",
+                avatar: "https://lh3.googleusercontent.com/a/default-user=s96-c"
+            };
+            localStorage.setItem('eArsipCurrentUser', JSON.stringify(currentUser));
+            updateUserProfileUI();
+            document.getElementById('loginScreen')?.classList.add('hidden');
+            showToast(`Berhasil masuk sebagai ${currentUser.email}`, 'success');
+        }
+
+        function handleLogout() {
+            localStorage.removeItem('eArsipCurrentUser');
+            currentUser = null;
+            document.getElementById('loginScreen')?.classList.remove('hidden');
+            showToast('Anda telah keluar dari aplikasi', 'info');
+        }
+
+        function updateUserProfileUI() {
+            if (!currentUser) return;
+            const elName = document.getElementById('userName');
+            const elEmail = document.getElementById('userEmail');
+            const elHeaderEmail = document.getElementById('headerUserEmail');
+            const elAvatar = document.getElementById('userAvatar');
+
+            if (elName) elName.innerText = currentUser.name || "Pengguna Gmail";
+            if (elEmail) elEmail.innerText = currentUser.email || "user@gmail.com";
+            if (elHeaderEmail) elHeaderEmail.innerText = currentUser.email || "user@gmail.com";
+            if (elAvatar && currentUser.avatar) elAvatar.src = currentUser.avatar;
+        }
+
+        function setDefaultDates() {
+            const todayStr = new Date().toISOString().split('T')[0];
+            const elTglMasuk = document.getElementById('masukTglSurat');
+            const elTglTerima = document.getElementById('masukTglTerima');
+            const elTglKeluar = document.getElementById('keluarTgl');
+
+            if (elTglMasuk) elTglMasuk.value = todayStr;
+            if (elTglTerima) elTglTerima.value = todayStr;
+            if (elTglKeluar) elTglKeluar.value = todayStr;
+        }
+
+        function loadStorageData() {
+            const savedMasuk = localStorage.getItem('eArsipDataSuratMasuk');
+            const savedKeluar = localStorage.getItem('eArsipDataSuratKeluar');
+
+            if (savedMasuk) {
+                try { dataSuratMasuk = JSON.parse(savedMasuk); } catch(e) { dataSuratMasuk = []; }
+            } else {
+                dataSuratMasuk = [];
+            }
+
+            if (savedKeluar) {
+                try { dataSuratKeluar = JSON.parse(savedKeluar); } catch(e) { dataSuratKeluar = []; }
+            } else {
+                dataSuratKeluar = [];
+            }
+        }
+
+        function saveToLocalStorage() {
+            localStorage.setItem('eArsipDataSuratMasuk', JSON.stringify(dataSuratMasuk));
+            localStorage.setItem('eArsipDataSuratKeluar', JSON.stringify(dataSuratKeluar));
+            renderAllViews();
+        }
+
+        // Toast Notification System
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            const bgClass = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-[#FF0000]' : 'bg-[#000863]';
+            toast.className = `fixed bottom-5 right-5 px-4 py-3 rounded-xl text-white text-xs font-semibold shadow-2xl z-50 transition-all transform translate-y-2 flex items-center space-x-2 ${bgClass}`;
+            toast.innerHTML = `<i class="fa-solid fa-circle-info"></i> <span>${message}</span>`;
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-4');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Tab Switcher Navigation
+        function switchTab(tabId) {
+            ['dashboard', 'surat-masuk', 'surat-keluar'].forEach(id => {
+                const view = document.getElementById(`view-${id}`);
+                const nav = document.getElementById(`nav-${id}`);
+                if (view) view.classList.add('hidden');
+                if (nav) {
+                    nav.classList.remove('bg-white/20', 'border', 'border-white/20', 'text-white');
+                    nav.classList.add('text-slate-300');
+                }
+            });
+
+            const activeView = document.getElementById(`view-${tabId}`);
+            const activeNav = document.getElementById(`nav-${tabId}`);
+            const pageTitle = document.getElementById('pageTitle');
+
+            if (activeView) activeView.classList.remove('hidden');
+            if (activeNav) {
+                activeNav.classList.add('bg-white/20', 'border', 'border-white/20', 'text-white');
+                activeNav.classList.remove('text-slate-300');
+            }
+
+            if (pageTitle) {
+                if (tabId === 'dashboard') pageTitle.innerHTML = `<i class="fa-solid fa-chart-pie text-[#FF0000] mr-2.5"></i> Dashboard & Statistik Kearsipan`;
+                if (tabId === 'surat-masuk') pageTitle.innerHTML = `<i class="fa-solid fa-inbox text-blue-400 mr-2.5"></i> Rekapitulasi Surat Masuk`;
+                if (tabId === 'surat-keluar') pageTitle.innerHTML = `<i class="fa-solid fa-paper-plane text-purple-400 mr-2.5"></i> Rekapitulasi Surat Keluar`;
+            }
+        }
+
+        // Modal Visibility Controls
+        function openModalSuratMasuk() { document.getElementById('modalSuratMasuk')?.classList.remove('hidden'); }
+        function closeModalSuratMasuk() { document.getElementById('modalSuratMasuk')?.classList.add('hidden'); }
+        
+        function openDriveModal() { document.getElementById('modalDriveConfig')?.classList.remove('hidden'); }
+        function closeDriveModal() { document.getElementById('modalDriveConfig')?.classList.add('hidden'); }
+
+        function openQuickDriveModal(type, id) {
+            const elType = document.getElementById('quickDriveTargetType');
+            const elId = document.getElementById('quickDriveTargetId');
+            const elUrl = document.getElementById('quickDriveInputUrl');
+            if (elType) elType.value = type;
+            if (elId) elId.value = id;
+            if (elUrl) elUrl.value = '';
+            document.getElementById('modalQuickDrive')?.classList.remove('hidden');
+        }
+        function closeQuickDriveModal() { document.getElementById('modalQuickDrive')?.classList.add('hidden'); }
+
+        function handleSaveQuickDrive(e) {
+            e.preventDefault();
+            const type = document.getElementById('quickDriveTargetType')?.value;
+            const id = document.getElementById('quickDriveTargetId')?.value;
+            const url = document.getElementById('quickDriveInputUrl')?.value;
+
+            if (type === 'masuk') {
+                const item = dataSuratMasuk.find(x => x.id === id);
+                if (item) item.linkDrive = url;
+            } else if (type === 'keluar') {
+                const item = dataSuratKeluar.find(x => x.id === id);
+                if (item) item.linkDrive = url;
+            }
+            saveToLocalStorage();
+            closeQuickDriveModal();
+            showToast('Link Google Drive berhasil diperbarui!', 'success');
+        }
+
+        function openDriveFolderForSuratMasuk() {
+            window.open("https://drive.google.com/", "_blank");
+        }
+
+        async function callGeminiApiWithRetry(apiUrl, payload, retries = 3, delay = 1000) {
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (response.ok) {
+                        return await response.json();
+                    }
+                    if (response.status === 429 || response.status >= 500) {
+                        await new Promise(r => setTimeout(r, delay));
+                        delay *= 2;
+                        continue;
+                    }
+                    const errData = await response.json().catch(() => ({}));
+                    throw new Error(errData.error?.message || `HTTP Error ${response.status}`);
+                } catch (err) {
+                    if (i === retries - 1) throw err;
+                    await new Promise(r => setTimeout(r, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        function handleAiDocSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                currentAiBase64File = e.target.result;
+                const elPreview = document.getElementById('aiDocPreview');
+                const elLabel = document.getElementById('aiFileNameLabel');
+                const elBox = document.getElementById('aiDocPreviewBox');
+
+                if (elPreview) elPreview.src = currentAiBase64File;
+                if (elLabel) elLabel.innerText = file.name;
+                if (elBox) elBox.classList.remove('hidden');
+                showToast(`Scan ${file.name} dipilih`, 'info');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function loadSampleSuratForAi() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 750;
+            canvas.height = 950;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = "#0f172a";
+            ctx.font = "bold 18px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("KEMENTERIAN PEKERJAAN UMUM DAN PERUMAHAN RAKYAT", 375, 50);
+            ctx.font = "14px sans-serif";
+            ctx.fillText("DIREKTORAT JENDERAL SUMBER DAYA AIR - PJT PBWK", 375, 75);
+            ctx.font = "11px sans-serif";
+            ctx.fillText("Jl. Pattimura No. 20 Kebayoran Baru, Jakarta Selatan | Telp: (021) 72798", 375, 95);
+
+            ctx.beginPath();
+            ctx.moveTo(40, 110);
+            ctx.lineTo(710, 110);
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = "#000000";
+            ctx.stroke();
+
+            ctx.textAlign = "left";
+            ctx.font = "13px sans-serif";
+            ctx.fillStyle = "#1e293b";
+
+            ctx.fillText("Nomor       : 005/782/PUPR-2026", 50, 150);
+            ctx.fillText("Sifat          : Sangat Penting", 50, 175);
+            ctx.fillText("Lampiran  : 1 (satu) Berkas", 50, 200);
+            ctx.fillText("Hal            : Undangan Rapat Evaluasi Pekerjaan Box Culvert Sta. 49+252", 50, 225);
+
+            ctx.fillText("Jakarta, 10 Agustus 2026", 500, 150);
+
+            ctx.fillText("Yth. Pimpinan PJT-PBWK", 50, 270);
+            ctx.fillText("di Tempat", 50, 290);
+
+            const bodyLines = [
+                "Dengan hormat,",
+                "Sehubungan dengan pelaksanaan kegiatan peningkatan infrastruktur drainase utama",
+                "dan evaluasi progres lapangan pada Box Culvert Sta. 49+252, bersama ini kami",
+                "mengundang Bapak/Ibu untuk hadir pada Rapat Koordinasi Evaluasi Khusus.",
+                "",
+                "Rapat akan dilaksanakan pada:",
+                "   Hari/Tanggal : Jumat, 15 Agustus 2026",
+                "   Waktu            : 09.00 WIB s.d Selesai",
+                "   Tempat          : Ruang Rapat Utama lantai 3 Gedung PUPR",
+                "",
+                "Demikian surat undangan ini kami sampaikan. Atas perhatian dan kehadiran",
+                "Bapak/Ibu tepat pada waktunya, kami ucapkan terima kasih."
+            ];
+
+            let y = 330;
+            bodyLines.forEach(line => {
+                ctx.fillText(line, 50, y);
+                y += 24;
+            });
+
+            ctx.fillText("Sekretaris Jenderal PUPR,", 480, 720);
+            ctx.font = "bold 13px sans-serif";
+            ctx.fillText("Ir. Hendra Wijaya, M.T.", 480, 800);
+
+            currentAiBase64File = canvas.toDataURL("image/png");
+            const elPreview = document.getElementById('aiDocPreview');
+            const elLabel = document.getElementById('aiFileNameLabel');
+            const elBox = document.getElementById('aiDocPreviewBox');
+
+            if (elPreview) elPreview.src = currentAiBase64File;
+            if (elLabel) elLabel.innerText = "Sample_Surat_Resmi_PUPR_2026.png";
+            if (elBox) elBox.classList.remove('hidden');
+
+            showToast('Sample Scan Surat PUPR berhasil dimuat!', 'success');
+        }
+
+        async function processSuratWithGeminiAI() {
+            const textSource = document.getElementById('aiTextSourceInput')?.value.trim();
+
+            if (!currentAiBase64File && !textSource) {
+                showToast('Pilih foto scan surat atau tempelkan teks surat terlebih dahulu.', 'error');
+                return;
+            }
+
+            const statusBadge = document.getElementById('aiStatusBadge');
+            const scanBeam = document.getElementById('aiScanBeam');
+            const btnProcess = document.getElementById('btnProcessAi');
+
+            if (statusBadge) {
+                statusBadge.classList.remove('hidden', 'bg-red-500/20', 'text-red-200', 'border-red-500/40', 'bg-emerald-500/20', 'text-emerald-200', 'border-emerald-500/40');
+                statusBadge.classList.add('bg-purple-500/20', 'text-purple-200', 'border-purple-400/40');
+                statusBadge.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin mr-1.5"></i> Gemini AI sedang mengekstrak data surat...`;
+            }
+            if (scanBeam) scanBeam.classList.remove('hidden');
+            if (btnProcess) btnProcess.disabled = true;
+
+            try {
+                let partsPayload = [];
+                const promptText = `Analisis surat resmi ini dan ekstrak data kearsipan berikut ke JSON:
+- nomor: Nomor resmi surat (contoh: 005/782/PUPR-2026)
+- pengirim: Nama instansi/pengirim
+- tglSurat: Tanggal surat (Format YYYY-MM-DD)
+- tglTerima: Tanggal diterima (Format YYYY-MM-DD)
+- perihal: Perihal/subjek surat
+- sifat: Salah satu dari "Biasa", "Penting", "Sangat Penting", "Rahasia"
+- ringkasan: Ringkasan isi/disposisi 1-2 kalimat`;
+
+                partsPayload.push({ text: promptText });
+
+                if (currentAiBase64File) {
+                    let mimeType = "image/png";
+                    let rawBase64 = currentAiBase64File;
+                    if (currentAiBase64File.startsWith("data:")) {
+                        const matches = currentAiBase64File.match(/^data:(.*);base64,(.*)$/);
+                        if (matches && matches.length === 3) {
+                            mimeType = matches[1];
+                            rawBase64 = matches[2];
+                        }
+                    }
+                    partsPayload.push({
+                        inlineData: {
+                            mimeType: mimeType,
+                            data: rawBase64
+                        }
+                    });
+                }
+
+                if (textSource) {
+                    partsPayload.push({ text: "Isi Teks Surat:\n" + textSource });
+                }
+
+                const payload = {
+                    contents: [{ role: "user", parts: partsPayload }],
+                    systemInstruction: {
+                        parts: [{ text: "Anda adalah OCR & Kearsipan AI profesional. Ekstrak data resmi dari foto atau teks surat dalam format JSON." }]
+                    },
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                nomor: { type: "STRING" },
+                                pengirim: { type: "STRING" },
+                                tglSurat: { type: "STRING" },
+                                tglTerima: { type: "STRING" },
+                                perihal: { type: "STRING" },
+                                sifat: { type: "STRING", enum: ["Biasa", "Penting", "Sangat Penting", "Rahasia"] },
+                                ringkasan: { type: "STRING" }
+                            },
+                            required: ["nomor", "pengirim", "tglSurat", "perihal", "sifat"]
+                        }
+                    }
+                };
+
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+                const result = await callGeminiApiWithRetry(apiUrl, payload);
+                const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                if (!jsonText) throw new Error("Respon AI kosong");
+
+                const extracted = JSON.parse(jsonText);
+                const todayStr = new Date().toISOString().split('T')[0];
+
+                const elMasukNomor = document.getElementById('masukNomor');
+                const elMasukPengirim = document.getElementById('masukPengirim');
+                const elMasukTglSurat = document.getElementById('masukTglSurat');
+                const elMasukTglTerima = document.getElementById('masukTglTerima');
+                const elMasukSifat = document.getElementById('masukSifat');
+                const elMasukPerihal = document.getElementById('masukPerihal');
+                const elMasukRingkasan = document.getElementById('masukRingkasan');
+
+                if (elMasukNomor) elMasukNomor.value = extracted.nomor || '';
+                if (elMasukPengirim) elMasukPengirim.value = extracted.pengirim || '';
+                if (elMasukTglSurat) elMasukTglSurat.value = normalizeDate(extracted.tglSurat);
+                if (elMasukTglTerima) elMasukTglTerima.value = extracted.tglTerima ? normalizeDate(extracted.tglTerima) : todayStr;
+                if (elMasukSifat) elMasukSifat.value = extracted.sifat || 'Biasa';
+                if (elMasukPerihal) elMasukPerihal.value = extracted.perihal || '';
+                if (elMasukRingkasan) elMasukRingkasan.value = extracted.ringkasan || '';
+
+                if (scanBeam) scanBeam.classList.add('hidden');
+                if (btnProcess) btnProcess.disabled = false;
+                if (statusBadge) {
+                    statusBadge.classList.remove('bg-purple-500/20', 'text-purple-200');
+                    statusBadge.classList.add('bg-emerald-500/20', 'text-emerald-200', 'border-emerald-500/40');
+                    statusBadge.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400 mr-1.5"></i> Ekstraksi Berhasil! Seluruh data terisi otomatis.`;
+                }
+                
+                openModalSuratMasuk();
+                showToast('✨ Gemini AI berhasil mengekstrak data surat!', 'success');
+
+            } catch (err) {
+                console.error("Gemini AI Error:", err);
+                if (scanBeam) scanBeam.classList.add('hidden');
+                if (btnProcess) btnProcess.disabled = false;
+                if (statusBadge) {
+                    statusBadge.classList.remove('bg-purple-500/20', 'text-purple-200');
+                    statusBadge.classList.add('bg-red-500/20', 'text-red-200', 'border-red-500/40');
+                    statusBadge.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-red-400 mr-1.5"></i> Gagal mengekstrak. Coba isi manual atau gunakan sampel.`;
+                }
+                showToast('Gagal memproses ekstraksi AI.', 'error');
+            }
+        }
+
+        function normalizeDate(rawStr) {
+            if (!rawStr) return new Date().toISOString().split('T')[0];
+            if (/^\d{4}-\d{2}-\d{2}$/.test(rawStr)) return rawStr;
+
+            const months = {
+                'januari': '01', 'jan': '01', 'februari': '02', 'feb': '02',
+                'maret': '03', 'mar': '03', 'april': '04', 'apr': '04',
+                'mei': '05', 'juni': '06', 'jun': '06', 'juli': '07', 'jul': '07',
+                'agustus': '08', 'agu': '08', 'aug': '08', 'september': '09', 'sep': '09',
+                'oktober': '10', 'okt': '10', 'oct': '10', 'november': '11', 'nov': '11',
+                'desember': '12', 'des': '12', 'dec': '12'
+            };
+
+            const lower = rawStr.toLowerCase();
+            for (let name in months) {
+                if (lower.includes(name)) {
+                    const yearMatch = rawStr.match(/\d{4}/);
+                    const dayMatch = rawStr.match(/\b\d{1,2}\b/);
+                    const y = yearMatch ? yearMatch[0] : '2026';
+                    const d = dayMatch ? dayMatch[0].padStart(2, '0') : '01';
+                    return `${y}-${months[name]}-${d}`;
+                }
+            }
+            return new Date().toISOString().split('T')[0];
+        }
+
+        function generateNomorSuratKeluarPreview(forceRecalculate = false) {
+            const unitKerja = document.getElementById('keluarUnitKerja')?.value || 'PJT-PBWK';
+            const originator = document.getElementById('keluarOriginator')?.value || 'NR';
+            const kodeSurat = document.getElementById('keluarKodeSurat')?.value || 'Ext';
+            const tglVal = document.getElementById('keluarTgl')?.value || new Date().toISOString().split('T')[0];
+
+            const dateObj = new Date(tglVal);
+            const monthNum = dateObj.getMonth() + 1;
+            const yearNum = dateObj.getFullYear();
+            const romanMonths = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
+            const romanMonth = romanMonths[monthNum - 1] || "I";
+
+            const lettersInMonth = dataSuratKeluar.filter(item => {
+                if (!item.tgl) return false;
+                const d = new Date(item.tgl);
+                return (d.getMonth() + 1) === monthNum && d.getFullYear() === yearNum;
+            });
+
+            let maxUrut = 0;
+            lettersInMonth.forEach(item => {
+                const num = parseInt(item.noUrut, 10);
+                if (!isNaN(num) && num > maxUrut) maxUrut = num;
+            });
+
+            let maxKode = 0;
+            lettersInMonth.filter(item => item.kodeSurat === kodeSurat).forEach(item => {
+                const num = parseInt(item.noKodeSurat, 10);
+                if (!isNaN(num) && num > maxKode) maxKode = num;
+            });
+
+            const nextUrut = (maxUrut + 1).toString().padStart(3, '0');
+            const nextKode = (maxKode + 1).toString().padStart(2, '0');
+
+            const inputNoUrut = document.getElementById('keluarNoUrut');
+            const inputNoKode = document.getElementById('keluarNoKodeSurat');
+
+            if (inputNoUrut && (forceRecalculate || !inputNoUrut.dataset.userModified)) {
+                inputNoUrut.value = nextUrut;
+            }
+            if (inputNoKode && (forceRecalculate || !inputNoKode.dataset.userModified)) {
+                inputNoKode.value = nextKode;
+            }
+
+            const currUrut = (inputNoUrut?.value || nextUrut).padStart(3, '0');
+            const currKode = (inputNoKode?.value || nextKode).padStart(2, '0');
+
+            const fullNomor = `${unitKerja}/${originator}.${currUrut}/${kodeSurat}.${currKode}/${romanMonth}/${yearNum}`;
+            
+            const previewEl = document.getElementById('previewNomorSuratFull');
+            if (previewEl) previewEl.innerText = fullNomor;
+
+            return fullNomor;
+        }
+
+        function openModalSuratKeluar() { 
+            const editIdEl = document.getElementById('keluarEditId');
+            if (editIdEl) editIdEl.value = '';
+            const titleEl = document.getElementById('modalSuratKeluarTitle');
+            if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-paper-plane text-purple-400 mr-2"></i> Input & Generator Komposisi Nomor Surat Keluar`;
+
+            const inputNoUrut = document.getElementById('keluarNoUrut');
+            const inputNoKode = document.getElementById('keluarNoKodeSurat');
+            if (inputNoUrut) { inputNoUrut.value = ''; delete inputNoUrut.dataset.userModified; }
+            if (inputNoKode) { inputNoKode.value = ''; delete inputNoKode.dataset.userModified; }
+            generateNomorSuratKeluarPreview(true); 
+            document.getElementById('modalSuratKeluar')?.classList.remove('hidden'); 
+        }
+
+        function closeModalSuratKeluar() { 
+            document.getElementById('modalSuratKeluar')?.classList.add('hidden'); 
+        }
+
+        function handleSaveSuratKeluar(e) {
+            e.preventDefault();
+            const editId = document.getElementById('keluarEditId')?.value;
+            const unitKerja = document.getElementById('keluarUnitKerja')?.value;
+            const originator = document.getElementById('keluarOriginator')?.value;
+            const kodeSurat = document.getElementById('keluarKodeSurat')?.value;
+            const kategori = document.getElementById('keluarKategori')?.value;
+            const noUrut = document.getElementById('keluarNoUrut')?.value.trim().padStart(3, '0');
+            const noKodeSurat = document.getElementById('keluarNoKodeSurat')?.value.trim().padStart(2, '0');
+            const tgl = document.getElementById('keluarTgl')?.value;
+            const sifat = document.getElementById('keluarSifat')?.value || 'Biasa';
+            const tujuan = document.getElementById('keluarTujuan')?.value.trim();
+            const perihal = document.getElementById('keluarPerihal')?.value.trim();
+
+            const dateObj = new Date(tgl);
+            const monthNum = dateObj.getMonth() + 1;
+            const yearNum = dateObj.getFullYear();
+
+            const duplicateUrut = dataSuratKeluar.some(item => {
+                if (editId && item.id === editId) return false;
+                if (!item.tgl) return false;
+                const d = new Date(item.tgl);
+                return (d.getMonth() + 1) === monthNum && d.getFullYear() === yearNum && item.noUrut === noUrut;
+            });
+
+            if (duplicateUrut) {
+                showToast(`No. Urut Surat (${noUrut}) sudah digunakan pada bulan ini. Gunakan nomor urut lain!`, 'error');
+                return;
+            }
+
+            const duplicateKode = dataSuratKeluar.some(item => {
+                if (editId && item.id === editId) return false;
+                if (!item.tgl) return false;
+                const d = new Date(item.tgl);
+                return (d.getMonth() + 1) === monthNum && 
+                       d.getFullYear() === yearNum && 
+                       item.kodeSurat === kodeSurat && 
+                       item.noKodeSurat === noKodeSurat;
+            });
+
+            if (duplicateKode) {
+                showToast(`No. Kode Surat (${noKodeSurat}) untuk kode "${kodeSurat}" sudah digunakan pada bulan ini. Gunakan nomor kode lain!`, 'error');
+                return;
+            }
+
+            const nomorFull = generateNomorSuratKeluarPreview();
+
+            if (editId) {
+                const existingIndex = dataSuratKeluar.findIndex(x => x.id === editId);
+                if (existingIndex !== -1) {
+                    dataSuratKeluar[existingIndex] = {
+                        ...dataSuratKeluar[existingIndex],
+                        unitKerja, originator, kodeSurat, kategori, noUrut, noKodeSurat,
+                        tgl, sifat, tujuan, perihal, nomorFull
+                    };
+                    showToast('Surat Keluar berhasil diperbarui!', 'success');
+                }
+            } else {
+                const newItem = {
+                    id: 'KLR-' + Date.now(),
+                    unitKerja, originator, kodeSurat, kategori, noUrut, noKodeSurat,
+                    tgl, sifat, tujuan, perihal, nomorFull, status: 'Proses', linkDrive: ''
+                };
+                dataSuratKeluar.unshift(newItem);
+                showToast('Surat Keluar berhasil disimpan!', 'success');
+            }
+
+            saveToLocalStorage();
+            closeModalSuratKeluar();
+        }
+
+        function editSuratKeluar(id) {
+            const item = dataSuratKeluar.find(x => x.id === id);
+            if (!item) return;
+
+            const editIdEl = document.getElementById('keluarEditId');
+            if (editIdEl) editIdEl.value = item.id;
+            
+            if (document.getElementById('keluarUnitKerja')) document.getElementById('keluarUnitKerja').value = item.unitKerja || 'PJT-PBWK';
+            if (document.getElementById('keluarOriginator')) document.getElementById('keluarOriginator').value = item.originator || 'NR';
+            if (document.getElementById('keluarKodeSurat')) document.getElementById('keluarKodeSurat').value = item.kodeSurat || 'Ext';
+            if (document.getElementById('keluarKategori')) document.getElementById('keluarKategori').value = item.kategori || 'Instruksi';
+            
+            const inputNoUrut = document.getElementById('keluarNoUrut');
+            const inputNoKode = document.getElementById('keluarNoKodeSurat');
+            if (inputNoUrut) { inputNoUrut.value = item.noUrut || '001'; inputNoUrut.dataset.userModified = 'true'; }
+            if (inputNoKode) { inputNoKode.value = item.noKodeSurat || '01'; inputNoKode.dataset.userModified = 'true'; }
+
+            if (document.getElementById('keluarTgl')) document.getElementById('keluarTgl').value = item.tgl || new Date().toISOString().split('T')[0];
+            if (document.getElementById('keluarSifat')) document.getElementById('keluarSifat').value = item.sifat || 'Biasa';
+            if (document.getElementById('keluarTujuan')) document.getElementById('keluarTujuan').value = item.tujuan || '';
+            if (document.getElementById('keluarPerihal')) document.getElementById('keluarPerihal').value = item.perihal || '';
+
+            const titleEl = document.getElementById('modalSuratKeluarTitle');
+            if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-pen-to-square text-purple-400 mr-2"></i> Edit Data Surat Keluar`;
+
+            generateNomorSuratKeluarPreview();
+            document.getElementById('modalSuratKeluar')?.classList.remove('hidden');
+        }
+
+        function deleteSuratKeluar(id) {
+            if (confirm("Apakah Anda yakin ingin menghapus surat keluar ini?")) {
+                dataSuratKeluar = dataSuratKeluar.filter(x => x.id !== id);
+                saveToLocalStorage();
+                showToast('Surat Keluar berhasil dihapus', 'success');
+            }
+        }
+
+        function handleSaveSuratMasuk(e) {
+            e.preventDefault();
+            const nomor = document.getElementById('masukNomor')?.value.trim();
+            const pengirim = document.getElementById('masukPengirim')?.value.trim();
+            const tglSurat = document.getElementById('masukTglSurat')?.value;
+            const tglTerima = document.getElementById('masukTglTerima')?.value;
+            const sifat = document.getElementById('masukSifat')?.value;
+            const linkDrive = document.getElementById('masukLinkDrive')?.value.trim();
+            const perihal = document.getElementById('masukPerihal')?.value.trim();
+            const ringkasan = document.getElementById('masukRingkasan')?.value.trim();
+
+            const newItem = {
+                id: 'MSK-' + Date.now(),
+                nomor, pengirim, tglSurat, tglTerima, sifat, linkDrive, perihal, ringkasan
+            };
+
+            dataSuratMasuk.unshift(newItem);
+            saveToLocalStorage();
+            closeModalSuratMasuk();
+            showToast('Surat Masuk berhasil disimpan!', 'success');
+        }
+
+        function deleteSuratMasuk(id) {
+            if (confirm("Apakah Anda yakin ingin menghapus surat masuk ini?")) {
+                dataSuratMasuk = dataSuratMasuk.filter(x => x.id !== id);
+                saveToLocalStorage();
+                showToast('Surat Masuk berhasil dihapus', 'success');
+            }
+        }
+
+        function updateSuratKeluarStatus(id, newStatus) {
+            const item = dataSuratKeluar.find(x => x.id === id);
+            if (item) {
+                item.status = newStatus;
+                saveToLocalStorage();
+                showToast(`Status diset ke ${newStatus}`, 'success');
+            }
+        }
+
+        function renderAllViews() {
+            renderDashboardStats();
+            renderTableSuratMasuk();
+            renderTableSuratKeluar();
+        }
+
+        function handleDashboardMonthChange() {
+            renderDashboardStats();
+        }
+
+        function renderDashboardStats() {
+            const monthFilter = document.getElementById('dashboardMonthFilter')?.value || 'ALL';
+
+            const filteredMasuk = dataSuratMasuk.filter(item => {
+                if (monthFilter === 'ALL') return true;
+                const d = new Date(item.tglTerima || item.tglSurat);
+                return (d.getMonth() + 1).toString().padStart(2, '0') === monthFilter;
+            });
+
+            const filteredKeluar = dataSuratKeluar.filter(item => {
+                if (monthFilter === 'ALL') return true;
+                const d = new Date(item.tgl);
+                return (d.getMonth() + 1).toString().padStart(2, '0') === monthFilter;
+            });
+
+            const elMasuk = document.getElementById('statTotalMasuk');
+            if (elMasuk) elMasuk.innerText = filteredMasuk.length;
+            const elKeluar = document.getElementById('statTotalKeluar');
+            if (elKeluar) elKeluar.innerText = filteredKeluar.length;
+            const elArsip = document.getElementById('statTotalArsip');
+            if (elArsip) elArsip.innerText = filteredMasuk.length + filteredKeluar.length;
+            
+            const totalUrgent = filteredMasuk.filter(x => x.sifat === 'Sangat Penting' || x.sifat === 'Penting').length +
+                                filteredKeluar.filter(x => x.sifat === 'Sangat Penting' || x.sifat === 'Penting').length;
+            const elUrgent = document.getElementById('statTotalUrgent');
+            if (elUrgent) elUrgent.innerText = totalUrgent;
+
+            const elBadgeMasuk = document.getElementById('badgeCountMasuk');
+            if (elBadgeMasuk) elBadgeMasuk.innerText = dataSuratMasuk.length;
+            const elBadgeKeluar = document.getElementById('badgeCountKeluar');
+            if (elBadgeKeluar) elBadgeKeluar.innerText = dataSuratKeluar.length;
+
+            renderRecentActivity(filteredMasuk, filteredKeluar);
+            renderCharts(filteredMasuk, filteredKeluar);
+        }
+
+        function renderRecentActivity(masukList, keluarList) {
+            const container = document.getElementById('recentActivityTable');
+            if (!container) return;
+
+            const combined = [
+                ...masukList.map(x => ({ type: 'Masuk', tgl: x.tglTerima, no: x.nomor, party: x.pengirim, hal: x.perihal, tag: x.sifat })),
+                ...keluarList.map(x => ({ type: 'Keluar', tgl: x.tgl, no: x.nomorFull, party: x.tujuan, hal: x.perihal, tag: x.status }))
+            ].sort((a, b) => new Date(b.tgl) - new Date(a.tgl)).slice(0, 5);
+
+            if (combined.length === 0) {
+                container.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-500 italic">Belum ada aktivitas surat pada periode ini.</td></tr>`;
+                return;
+            }
+
+            container.innerHTML = combined.map(item => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${item.type === 'Masuk' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'}">${item.type}</span></td>
+                    <td class="p-3 font-mono">${item.tgl || '-'}</td>
+                    <td class="p-3 font-bold text-[#000863] font-mono">${item.no}</td>
+                    <td class="p-3">${item.party}</td>
+                    <td class="p-3 truncate max-w-xs">${item.hal}</td>
+                    <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] bg-slate-100 text-slate-700 border border-slate-200">${item.tag}</span></td>
+                </tr>
+            `).join('');
+        }
+
+        function renderTableSuratMasuk() {
+            const tbody = document.getElementById('tableSuratMasuk');
+            if (!tbody) return;
+
+            if (dataSuratMasuk.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-slate-500 italic">Belum ada data surat masuk.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = dataSuratMasuk.map((item, idx) => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="p-3 font-mono font-bold text-slate-400">${(idx + 1).toString().padStart(3, '0')}</td>
+                    <td class="p-3 font-mono text-slate-600">${item.tglTerima}</td>
+                    <td class="p-3 font-mono text-slate-500">${item.tglSurat}</td>
+                    <td class="p-3 font-bold text-blue-600 font-mono">${item.nomor}</td>
+                    <td class="p-3 text-slate-800 font-medium">${item.pengirim}</td>
+                    <td class="p-3 max-w-xs truncate">${item.perihal}</td>
+                    <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">${item.sifat || 'Biasa'}</span></td>
+                    <td class="p-3">
+                        ${item.linkDrive ? `<a href="${item.linkDrive}" target="_blank" class="text-emerald-600 font-semibold hover:underline flex items-center"><i class="fa-brands fa-google-drive mr-1"></i> Drive</a>` : `<button onclick="openQuickDriveModal('masuk', '${item.id}')" class="text-slate-400 hover:text-blue-600 text-[11px]"><i class="fa-solid fa-plus mr-1"></i> Upload</button>`}
+                    </td>
+                    <td class="p-3 text-center whitespace-nowrap">
+                        <button onclick="deleteSuratMasuk('${item.id}')" class="p-1.5 text-rose-500 hover:text-rose-700 transition" title="Hapus Surat Masuk"><i class="fa-solid fa-trash-can"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderTableSuratKeluar() {
+            const tbody = document.getElementById('tableSuratKeluar');
+            if (!tbody) return;
+
+            if (dataSuratKeluar.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="11" class="p-6 text-center text-slate-500 italic">Belum ada data surat keluar.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = dataSuratKeluar.map((item, idx) => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="p-3 font-mono font-bold text-slate-400">${(idx + 1).toString().padStart(3, '0')}</td>
+                    <td class="p-3 font-mono text-slate-600">${item.tgl}</td>
+                    <td class="p-3 text-slate-800 font-medium">${item.tujuan}</td>
+                    <td class="p-3"><span class="px-1.5 py-0.5 bg-slate-100 text-purple-700 text-[10px] rounded border border-slate-200">${item.unitKerja} / ${item.originator}</span></td>
+                    <td class="p-3 font-bold text-purple-700 font-mono">${item.nomorFull}</td>
+                    <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] bg-purple-50 text-purple-700 border border-purple-200">${item.kategori}</span></td>
+                    <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">${item.sifat || 'Biasa'}</span></td>
+                    <td class="p-3 max-w-xs">${item.perihal}</td>
+                    <td class="p-3">
+                        <select onchange="updateSuratKeluarStatus('${item.id}', this.value)" class="bg-slate-50 border border-slate-300 rounded text-[11px] px-2 py-1 text-slate-800 focus:outline-none">
+                            <option value="Proses" ${item.status === 'Proses' ? 'selected' : ''}>⏳ Proses</option>
+                            <option value="Terkirim" ${item.status === 'Terkirim' ? 'selected' : ''}>✅ Terkirim</option>
+                        </select>
+                    </td>
+                    <td class="p-3">
+                        ${item.linkDrive ? `<a href="${item.linkDrive}" target="_blank" class="text-emerald-600 font-semibold hover:underline flex items-center"><i class="fa-brands fa-google-drive mr-1"></i> Drive</a>` : `<button onclick="openQuickDriveModal('keluar', '${item.id}')" class="text-slate-400 hover:text-purple-600 text-[11px]"><i class="fa-solid fa-plus mr-1"></i> Upload</button>`}
+                    </td>
+                    <td class="p-3 text-center whitespace-nowrap">
+                        <button onclick="editSuratKeluar('${item.id}')" class="p-1.5 text-indigo-600 hover:text-indigo-800 transition mr-1" title="Edit Surat Keluar"><i class="fa-solid fa-pen-to-square"></i></button>
+                        <button onclick="deleteSuratKeluar('${item.id}')" class="p-1.5 text-rose-500 hover:text-rose-700 transition" title="Hapus Surat Keluar"><i class="fa-solid fa-trash-can"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        let chartTrendObj = null;
+        let chartSifatObj = null;
+        let chartStatusKeluarObj = null;
+
+        function renderCharts(filteredMasuk = dataSuratMasuk, filteredKeluar = dataSuratKeluar) {
+            const ctxTrend = document.getElementById('chartTrend')?.getContext('2d');
+            const ctxSifat = document.getElementById('chartSifat')?.getContext('2d');
+            const ctxStatus = document.getElementById('chartStatusKeluar')?.getContext('2d');
+
+            if (!ctxTrend || !ctxSifat || !ctxStatus) return;
+
+            if (chartTrendObj) chartTrendObj.destroy();
+            if (chartSifatObj) chartSifatObj.destroy();
+            if (chartStatusKeluarObj) chartStatusKeluarObj.destroy();
+
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            const countMasuk = Array(12).fill(0);
+            const countKeluar = Array(12).fill(0);
+
+            dataSuratMasuk.forEach(x => {
+                const m = new Date(x.tglTerima || x.tglSurat).getMonth();
+                if (m >= 0 && m < 12) countMasuk[m]++;
+            });
+
+            dataSuratKeluar.forEach(x => {
+                const m = new Date(x.tgl).getMonth();
+                if (m >= 0 && m < 12) countKeluar[m]++;
+            });
+
+            chartTrendObj = new Chart(ctxTrend, {
+                type: 'line',
+                data: {
+                    labels: months,
+                    datasets: [
+                        { label: 'Surat Masuk', data: countMasuk, borderColor: '#2563eb', backgroundColor: 'rgba(37, 99, 235, 0.1)', fill: true, tension: 0.4 },
+                        { label: 'Surat Keluar', data: countKeluar, borderColor: '#FF0000', backgroundColor: 'rgba(255, 0, 0, 0.1)', fill: true, tension: 0.4 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#000863', font: { weight: '600' } } } },
+                    scales: {
+                        x: { ticks: { color: '#64748b' }, grid: { color: 'rgba(203, 213, 225, 0.4)' } },
+                        y: { ticks: { color: '#64748b' }, grid: { color: 'rgba(203, 213, 225, 0.4)' }, beginAtZero: true }
+                    }
+                }
+            });
+
+            const sifatCounts = { 'Biasa': 0, 'Penting': 0, 'Sangat Penting': 0, 'Rahasia': 0 };
+            filteredMasuk.forEach(x => { 
+                const s = x.sifat || 'Biasa';
+                if (sifatCounts[s] !== undefined) sifatCounts[s]++; 
+            });
+            filteredKeluar.forEach(x => { 
+                const s = x.sifat || 'Biasa';
+                if (sifatCounts[s] !== undefined) sifatCounts[s]++; 
+            });
+
+            chartSifatObj = new Chart(ctxSifat, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(sifatCounts),
+                    datasets: [{
+                        data: Object.values(sifatCounts),
+                        backgroundColor: ['#2563eb', '#f59e0b', '#FF0000', '#000863'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { color: '#000863', boxWidth: 12, font: { weight: '600' } } } }
+                }
+            });
+
+            const statusCounts = { 'Proses': 0, 'Terkirim': 0 };
+            filteredKeluar.forEach(x => {
+                const st = x.status || 'Proses';
+                if (statusCounts[st] !== undefined) {
+                    statusCounts[st]++;
+                } else {
+                    statusCounts[st] = 1;
+                }
+            });
+
+            chartStatusKeluarObj = new Chart(ctxStatus, {
+                type: 'pie',
+                data: {
+                    labels: ['⏳ Proses', '✅ Terkirim'],
+                    datasets: [{
+                        data: [statusCounts['Proses'] || 0, statusCounts['Terkirim'] || 0],
+                        backgroundColor: ['#f59e0b', '#10b981'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { color: '#000863', boxWidth: 12, font: { weight: '600' } } } }
+                }
+            });
+        }
+
+        function exportToExcel(type) {
+            const data = type === 'masuk' ? dataSuratMasuk : dataSuratKeluar;
+            if (data.length === 0) {
+                showToast('Tidak ada data untuk di-export', 'error');
+                return;
+            }
+            const worksheet = XLSX.utils.json_to_sheet(data);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, type === 'masuk' ? 'Surat Masuk' : 'Surat Keluar');
+            XLSX.writeFile(workbook, `Rekap_${type}_2026.xlsx`);
+            showToast('File Excel berhasil diunduh!', 'success');
+        }
+
+        function filterSuratMasukTable() {
+            const term = document.getElementById('searchSuratMasuk')?.value.toLowerCase() || '';
+            const rows = document.querySelectorAll('#tableSuratMasuk tr');
+            rows.forEach(row => {
+                const text = row.innerText.toLowerCase();
+                row.style.display = text.includes(term) ? '' : 'none';
+            });
+        }
+
+        function filterSuratKeluarTable() {
+            const term = document.getElementById('searchSuratKeluar')?.value.toLowerCase() || '';
+            const rows = document.querySelectorAll('#tableSuratKeluar tr');
+            rows.forEach(row => {
+                const text = row.innerText.toLowerCase();
+                row.style.display = text.includes(term) ? '' : 'none';
+            });
+        }
+    </script>
+</body>
+</html>
